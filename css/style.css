@@ -191,7 +191,7 @@ a { color: var(--primary-dark); }
 .filters__group:not(.filters__group--select) { flex: 1 1 420px; }
 .filters__label { font-weight: 700; font-size: 0.85rem; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
 
-.chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 2px 8px; }
 .chips__loading { color: var(--text-soft); font-size: 0.92rem; }
 .chip {
   flex: none; font: inherit; font-weight: 600; font-size: 0.92rem; cursor: pointer;
@@ -230,11 +230,13 @@ a { color: var(--primary-dark); }
 
 .card__body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .card__title { font-size: 1.15rem; overflow-wrap: anywhere; }
+.card__meta { margin: 0; font-size: 0.86rem; color: var(--text-soft); }
 .card__actions { margin-top: auto; padding-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag { font-size: 0.78rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; background: rgba(120, 150, 106, 0.18); color: var(--secondary-dark); }
 .tag--area { background: rgba(217, 119, 50, 0.14); color: var(--primary-dark); }
+.tag--price { background: #EFE7D8; color: var(--text); }
 .tag--meal { background: var(--text); color: #fff; }
 
 /* Favorite (heart) button */
@@ -354,6 +356,10 @@ a { color: var(--primary-dark); }
 }
 
 .recipe__video { grid-column: 1 / -1; padding-top: 4px; }
+.tip-box {
+  margin: 0; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--tint); border-left: 4px solid var(--primary); color: var(--text);
+}
 .muted { color: var(--text-soft); margin: 0; }
 
 /* ---------- 11. Footer ---------- */

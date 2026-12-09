@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kin a Rai D – วันนี้กินอะไรดี</title>
-  <meta name="description" content="Kin a Rai D รวมเมนูอาหารไทย ค้นหาสูตรอาหารไทย สุ่มเมนูแนะนำ จัดชุดอาหาร 3 มื้อ และบันทึกเมนูโปรดไว้ในเบราว์เซอร์">
+  <title>Kin a Rai D – แนะนำร้านอาหารเชียงใหม่</title>
+  <meta name="description" content="Kin a Rai D รวมร้านอาหารเด็ดในเชียงใหม่ ค้นหาตามย่านและประเภทอาหาร สุ่มร้านแนะนำ จัดแพลนกิน 3 มื้อ และบันทึกร้านโปรดพร้อมลิงก์ Google Maps">
   <meta name="theme-color" content="#FFF9F1">
-  <link rel="stylesheet" href="css/style.css?v=20261209-3">
-  <script src="js/script.js?v=20261209-3" defer></script>
+  <link rel="stylesheet" href="css/style.css?v=20261209-4">
+  <script src="js/restaurants.js?v=20261209-4" defer></script>
+  <script src="js/script.js?v=20261209-4" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">ข้ามไปยังเนื้อหาหลัก</a>
@@ -27,39 +28,39 @@
 
       <nav class="nav-links" id="nav-links" aria-label="เมนูหลัก">
         <a href="#home" data-nav>หน้าแรก</a>
-        <a href="#recipes" data-nav>เมนูอาหาร</a>
+        <a href="#restaurants" data-nav>ร้านอาหาร</a>
         <a href="#daily" data-nav>จัดมื้อประจำวัน</a>
-        <a href="#favorites" data-nav>เมนูโปรด <span class="badge" id="fav-count" aria-label="0 เมนูโปรด">0</span></a>
+        <a href="#favorites" data-nav>ร้านโปรด <span class="badge" id="fav-count" aria-label="0 ร้านโปรด">0</span></a>
       </nav>
     </div>
   </header>
 
   <main id="main">
-    <!-- ===== Home view: Hero + Recipes + Daily Meals ===== -->
+    <!-- ===== Home view: Hero + Restaurants + Daily Meals ===== -->
     <div id="home-view">
 
       <!-- Hero Section -->
       <section class="hero" id="home">
         <div class="container hero__inner">
           <div class="hero__text">
-            <p class="eyebrow">เพื่อนคู่ใจเรื่องอาหารไทยประจำวัน</p>
-            <h1>วันนี้<em>กินอะไร</em>ดี?</h1>
+            <p class="eyebrow">รวมร้านเด็ดเชียงใหม่ · วันนี้กินร้านไหนดี?</p>
+            <h1>วันนี้ไป<em>กินร้านไหน</em>ดี?</h1>
             <p class="hero__desc">
-              รวมเมนูอาหารไทยจานโปรด ค้นหาสูตรอาหารและวัตถุดิบ ให้เราช่วยสุ่มไอเดีย
-              และจัดชุดอาหารเช้า กลางวัน เย็น ได้ในคลิกเดียว
+              คัดสรรร้านอร่อยทั่วเชียงใหม่ ทั้งอาหารเหนือ คาเฟ่ สตรีทฟู้ด ปิ้งย่าง และร้านนั่งชิล
+              ค้นหาตามย่านที่ชอบ สุ่มร้านใหม่ๆ หรือจัดแพลนกินครบ 3 มื้อได้ในคลิกเดียว
             </p>
 
             <form class="search-form" id="search-form" role="search" novalidate>
-              <label class="sr-only" for="search-input">ค้นหาชื่อเมนูอาหารไทย</label>
+              <label class="sr-only" for="search-input">ค้นหาร้านอาหารหรือเมนูในเชียงใหม่</label>
               <input class="search-form__input" id="search-input" type="search"
-                     placeholder="ลองพิมพ์ “ผัดไทย”, “ต้มยำ”, “แกงเขียวหวาน”… " autocomplete="off">
+                     placeholder="ลองพิมพ์ “ข้าวซอย”, “นิมมาน”, “คาเฟ่”, “ช้างเผือก”…" autocomplete="off">
               <button class="btn btn--primary" type="submit">ค้นหา</button>
             </form>
             <p class="search-hint" id="search-hint" role="status" aria-live="polite" hidden></p>
 
             <div class="hero__actions">
-              <button class="btn btn--secondary" id="surprise-btn" type="button">สุ่มเมนูเลย!</button>
-              <a class="btn btn--ghost" href="#daily">วางแผนมื้อวันนี้</a>
+              <button class="btn btn--secondary" id="surprise-btn" type="button">สุ่มร้านเลย!</button>
+              <a class="btn btn--ghost" href="#daily">จัดแพลน 3 มื้อวันนี้</a>
             </div>
           </div>
 
@@ -72,38 +73,51 @@
         </div>
       </section>
 
-      <!-- Surprise result (shown after pressing Surprise Me!) -->
+      <!-- Surprise result (shown after pressing สุ่มร้านเลย!) -->
       <section class="section section--tight" id="surprise" hidden aria-live="polite">
         <div class="container">
           <div id="surprise-result"></div>
         </div>
       </section>
 
-      <!-- Discover Recipes -->
-      <section class="section" id="recipes">
+      <!-- Discover Restaurants -->
+      <section class="section" id="restaurants">
         <div class="container">
           <div class="section__head">
             <div>
-              <h2 id="recipes-title">เมนูอาหารไทยทั้งหมด</h2>
-              <p class="section__sub" id="recipes-subtitle"></p>
+              <h2 id="restaurants-title">ร้านอาหารแนะนำในเชียงใหม่</h2>
+              <p class="section__sub" id="restaurants-subtitle"></p>
             </div>
             <button class="btn btn--ghost btn--small" id="clear-search-btn" type="button" hidden>ล้างการค้นหา</button>
           </div>
 
           <div class="filters">
             <div class="filters__group">
-              <span class="filters__label" id="category-label">หมวดหมู่อาหารไทย</span>
-              <div class="chips" id="category-filters" role="group" aria-labelledby="category-label">
-                <span class="chips__loading">กำลังโหลดหมวดหมู่…</span>
-              </div>
+              <span class="filters__label" id="zone-label">ย่านในเชียงใหม่</span>
+              <div class="chips" id="zone-filters" role="group" aria-labelledby="zone-label"></div>
+            </div>
+            <div class="filters__group filters__group--select">
+              <label class="filters__label" for="category-select">ประเภทอาหาร</label>
+              <select id="category-select" class="select">
+                <option value="">ทุกประเภท</option>
+              </select>
+            </div>
+            <div class="filters__group filters__group--select">
+              <label class="filters__label" for="price-select">ช่วงราคา</label>
+              <select id="price-select" class="select">
+                <option value="">ทุกราคา</option>
+                <option value="฿">฿ ประหยัด (ไม่เกิน 100 บ.)</option>
+                <option value="฿฿">฿฿ ปานกลาง (100–300 บ.)</option>
+                <option value="฿฿฿">฿฿฿ พรีเมียม (300+ บ.)</option>
+              </select>
             </div>
           </div>
 
-          <div id="recipe-status" class="status-wrap" role="status" aria-live="polite" hidden></div>
-          <div class="grid" id="recipe-grid"></div>
+          <div id="restaurant-status" class="status-wrap" role="status" aria-live="polite" hidden></div>
+          <div class="grid" id="restaurant-grid"></div>
 
           <div class="center">
-            <button class="btn btn--ghost" id="load-more-btn" type="button" hidden>โหลดเพิ่มเติม</button>
+            <button class="btn btn--ghost" id="load-more-btn" type="button" hidden>ดูร้านเพิ่มเติม</button>
           </div>
         </div>
       </section>
@@ -113,12 +127,12 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2>แนะนำมื้ออาหารไทยประจำวัน</h2>
+              <h2>จัดแพลนร้านอร่อย 3 มื้อในเชียงใหม่</h2>
               <p class="section__sub">
-                สุ่มไอเดียอาหารไทย 3 มื้อสำหรับมื้อเช้า มื้อกลางวัน และมื้อเย็น แบบไม่ซ้ำกันในคลิกเดียว
+                สุ่มร้านแนะนำสำหรับมื้อเช้า มื้อกลางวัน และมื้อเย็น ตามช่วงเวลาเปิดร้านจริงแบบไม่ซ้ำกัน
               </p>
             </div>
-            <button class="btn btn--primary" id="daily-btn" type="button">สุ่มชุดอาหาร 3 มื้อ</button>
+            <button class="btn btn--primary" id="daily-btn" type="button">สุ่มแพลน 3 มื้อ</button>
           </div>
           <div id="daily-status" class="status-wrap" role="status" aria-live="polite" hidden></div>
           <div class="grid grid--3" id="daily-grid"></div>
@@ -132,14 +146,14 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2>เมนูโปรดของฉัน</h2>
-              <p class="section__sub">บันทึกไว้ในเบราว์เซอร์นี้ เปิดกลับมาดูใหม่ได้ตลอดแม้รีเฟรชหน้า</p>
+              <h2>ร้านโปรดของฉัน</h2>
+              <p class="section__sub">บันทึกไว้ในเบราว์เซอร์นี้ เปิดกลับมาดูพิกัดและเมนูแนะนำได้ตลอดแม้รีเฟรชหน้า</p>
             </div>
           </div>
           <div class="empty" id="favorites-empty" hidden>
-            <p class="empty__title">ยังไม่มีเมนูโปรด</p>
-            <p>กดปุ่มหัวใจบนเมนูที่ชอบเพื่อบันทึกไว้ที่นี่</p>
-            <a class="btn btn--primary" href="#recipes">เลือกดูเมนูอาหาร</a>
+            <p class="empty__title">ยังไม่มีร้านโปรด</p>
+            <p>กดปุ่มหัวใจบนร้านที่อยากไปลองเพื่อบันทึกไว้ที่นี่</p>
+            <a class="btn btn--primary" href="#restaurants">เลือกดูร้านอาหาร</a>
           </div>
           <div class="grid" id="favorites-grid"></div>
         </div>
@@ -149,14 +163,14 @@
 
   <footer class="footer">
     <div class="container">
-      <p>Kin a Rai D · ข้อมูลสูตรอาหารจาก <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer">TheMealDB</a></p>
+      <p>Kin a Rai D · คู่มือแนะนำร้านอาหารเชียงใหม่ · ข้อมูลเวลาเปิด-ปิดอาจเปลี่ยนแปลงตามประกาศของแต่ละร้าน</p>
     </div>
   </footer>
 
-  <!-- ===== Recipe Detail Modal ===== -->
+  <!-- ===== Restaurant Detail Modal ===== -->
   <div class="modal" id="modal" hidden>
-    <div class="modal__dialog" role="dialog" aria-modal="true" aria-label="รายละเอียดสูตรอาหาร" tabindex="-1">
-      <button class="modal__close" id="modal-close" type="button" aria-label="ปิดรายละเอียดสูตรอาหาร">&times;</button>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-label="รายละเอียดร้านอาหาร" tabindex="-1">
+      <button class="modal__close" id="modal-close" type="button" aria-label="ปิดรายละเอียดร้าน">&times;</button>
       <div id="modal-body"></div>
     </div>
   </div>
