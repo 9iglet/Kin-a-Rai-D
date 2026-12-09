@@ -510,6 +510,9 @@ function renderRestaurantDetail(shop) {
       el('section', {}, el('h3', { text: 'เมนูแนะนำที่ไม่ควรพลาด' }), dishes),
       shop.tip
         ? el('div', { class: 'recipe__video' }, el('p', { class: 'tip-box', text: `ทิปส์: ${shop.tip}` }))
+        : '',
+      shop.photoCredit
+        ? el('div', { class: 'recipe__video' }, el('p', { class: 'muted', text: `ภาพถ่ายจริงของร้าน · เครดิต: ${shop.photoCredit}` }))
         : ''));
 }
 
