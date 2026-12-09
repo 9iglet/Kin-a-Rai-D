@@ -793,6 +793,7 @@ function clearSearch() {
 /* Filters */
 
 function renderCategoryChips() {
+  if (!dom.categoryFilters) return;
   const makeChip = (label, value) => {
     const chip = el('button', { class: 'chip', type: 'button', text: label });
     chip.dataset.category = value;
@@ -814,6 +815,7 @@ function renderCategoryChips() {
 }
 
 function updateCategoryChips() {
+  if (!dom.categoryFilters) return;
   dom.categoryFilters.querySelectorAll('.chip').forEach((chip) => {
     const active = !state.query && chip.dataset.category === state.category;
     chip.setAttribute('aria-pressed', String(active));
