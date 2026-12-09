@@ -26,9 +26,8 @@ const PAGE_SIZE = 12;               // cards shown per "page"
 const REQUEST_TIMEOUT_MS = 12000;
 const TRANSLATE_TIMEOUT_MS = 5000;
 
-// Cuisines shown first in the filter bar (the rest follow alphabetically)
-const PRIORITY_AREAS = ['Thai', 'Japanese', 'Chinese', 'American', 'British', 'Italian', 'Indian'];
-const FALLBACK_AREAS = PRIORITY_AREAS;
+// Thai food categories available in TheMealDB
+const THAI_CATEGORIES = ['Seafood', 'Chicken', 'Beef', 'Pork', 'Vegetarian'];
 
 // Thai labels for TheMealDB categories
 const CATEGORY_TH = {
@@ -184,11 +183,11 @@ const THAI_SEARCH_KEYWORDS = {
   'ไข่': 'egg'
 };
 
-// Which TheMealDB categories feed each daily meal slot
+// Which Thai meal styles suit each daily meal slot (falls back to any unused Thai meal)
 const DAILY_SLOTS = [
-  { name: 'มื้อเช้า', placeholder: 'ไอเดียมื้อเช้าจะแสดงที่นี่', categories: ['Breakfast'] },
-  { name: 'มื้อกลางวัน', placeholder: 'ไอเดียมื้อกลางวันจะแสดงที่นี่', categories: ['Chicken', 'Pasta', 'Vegetarian', 'Vegan', 'Seafood', 'Side', 'Starter'] },
-  { name: 'มื้อเย็น', placeholder: 'ไอเดียมื้อเย็นจะแสดงที่นี่', categories: ['Beef', 'Lamb', 'Pork', 'Seafood', 'Chicken', 'Goat', 'Miscellaneous'] }
+  { name: 'มื้อเช้า', placeholder: 'ไอเดียมื้อเช้าจะแสดงที่นี่', prefer: /fried rice|soup|broth|noodle|pad see ew|pad thai/i },
+  { name: 'มื้อกลางวัน', placeholder: 'ไอเดียมื้อกลางวันจะแสดงที่นี่', prefer: /stir-fry|pad|curry|noodle|salad/i },
+  { name: 'มื้อเย็น', placeholder: 'ไอเดียมื้อเย็นจะแสดงที่นี่', prefer: /curry|steamed|stew|kebabs|drumsticks|cakes/i }
 ];
 
 // Static icon markup (contains no API data, so innerHTML is safe here)
@@ -196,16 +195,17 @@ const HEART_SVG =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3 5 6.4 5c2 0 3.7 1.1 5.6 3.2C13.9 6.100 15.600 5 17.600 5 21 5 22.800 8.600 21.500 11.800 19.500 16.400 12 21 12 21z"/></svg>';
 
 const state = {
-  area: 'Thai',          // selected cuisine ('' = all)
-  category: '',          // selected category ('' = all)
+  category: '',          // selected Thai category ('' = all Thai dishes)
   query: '',             // active display search text
-  apiQuery: '',          // English query sent to TheMealDB
+  apiQuery: '',          // resolved English keyword for Thai meal search
   recipeIds: [],         // all meal ids for the current result list
   shown: 0,              // how many of recipeIds are already rendered
   recipeRequestId: 0,    // used to ignore out-of-date responses
   modalRequestId: 0,
+  lastSurpriseId: '',    // avoid repeating the exact same surprise meal twice
   favorites: [],         // [{ id, name, thumb, category, area }]
   thNameCache: {},       // enName -> thName persisted in LocalStorage
+  thaiList: null,        // cached list of Thai meals from filter.php?a=Thai
   mealCache: new Map(),  // id -> normalized meal
   categoryCache: new Map(), // category name -> list of { idMeal, ... }
   dailyBusy: false,
@@ -237,8 +237,7 @@ const dom = {
   recipesTitle: $('recipes-title'),
   recipesSubtitle: $('recipes-subtitle'),
   clearSearchBtn: $('clear-search-btn'),
-  areaFilters: $('area-filters'),
-  categorySelect: $('category-select'),
+  categoryFilters: $('category-filters'),
   recipeStatus: $('recipe-status'),
   recipeGrid: $('recipe-grid'),
   loadMoreBtn: $('load-more-btn'),
@@ -308,19 +307,6 @@ function cacheMeal(raw) {
   return meal;
 }
 
-async function searchMeals(query) {
-  const data = await fetchJson(`search.php?s=${encodeURIComponent(query)}`);
-  return mealsFrom(data).map(cacheMeal);
-}
-
-async function getRandomMeal() {
-  // no-store so the browser never replays an old "random" answer
-  const data = await fetchJson('random.php', { cache: 'no-store' });
-  const raw = mealsFrom(data)[0];
-  if (!raw) throw new Error('ไม่พบเมนูสุ่มจาก TheMealDB');
-  return cacheMeal(raw);
-}
-
 async function getMealById(id) {
   if (state.mealCache.has(id)) return state.mealCache.get(id);
   const data = await fetchJson(`lookup.php?i=${encodeURIComponent(id)}`);
@@ -329,14 +315,26 @@ async function getMealById(id) {
   return cacheMeal(raw);
 }
 
-async function getCategories() {
-  const data = await fetchJson('categories.php');
-  return Array.isArray(data.categories) ? data.categories.map((c) => c.strCategory) : [];
+// Thai meals list is cached since all views (recipes, search, random, daily) use Thai food only
+async function getThaiMealSummaries() {
+  if (!state.thaiList) {
+    const meals = await filterByArea('Thai');
+    const seen = new Set();
+    state.thaiList = meals.filter((m) => {
+      if (!m.idMeal || seen.has(m.idMeal)) return false;
+      seen.add(m.idMeal);
+      return true;
+    });
+  }
+  return state.thaiList;
 }
 
-async function getAreas() {
-  const data = await fetchJson('list.php?a=list');
-  return [...new Set(mealsFrom(data).map((m) => m.strArea).filter(Boolean))];
+async function getRandomThaiMeal(excludeId = '') {
+  const list = await getThaiMealSummaries();
+  if (list.length === 0) throw new Error('ไม่พบเมนูอาหารไทยในระบบ');
+  const pool = excludeId && list.length > 1 ? list.filter((m) => m.idMeal !== excludeId) : list;
+  const pick = randomItem(pool);
+  return getMealById(pick.idMeal);
 }
 
 async function filterByArea(area) {
@@ -665,45 +663,45 @@ function createMealCard(meal, { showRemove = false } = {}) {
 
 function updateRecipeHeading() {
   if (state.query) {
-    dom.recipesTitle.textContent = 'ผลการค้นหา';
+    dom.recipesTitle.textContent = 'ผลการค้นหาเมนูไทย';
     const suffix = state.apiQuery && state.apiQuery.toLowerCase() !== state.query.toLowerCase()
       ? ` (${state.apiQuery})`
       : '';
-    dom.recipesSubtitle.textContent = `กำลังแสดงเมนูที่ตรงกับ “${state.query}”${suffix}`;
+    dom.recipesSubtitle.textContent = `กำลังแสดงเมนูอาหารไทยที่ตรงกับ “${state.query}”${suffix}`;
   } else {
-    dom.recipesTitle.textContent = 'ค้นหาเมนูอาหาร';
-    const area = state.area ? translateArea(state.area) : 'ทุกสัญชาติ';
+    dom.recipesTitle.textContent = 'เมนูอาหารไทยทั้งหมด';
     const category = state.category ? translateCategory(state.category) : 'ทุกหมวดหมู่';
-    dom.recipesSubtitle.textContent = state.area || state.category
-      ? `${area} · ${category}`
-      : 'สุ่มเมนูแนะนำจากทั่วโลก';
+    dom.recipesSubtitle.textContent = `อาหารไทย · ${category}`;
   }
   dom.clearSearchBtn.hidden = !state.query;
 }
 
-// Build the list of meal ids for the current mode (search / filters / random)
+// Build the list of Thai meal ids for the current mode (search / category filter / all Thai)
 async function fetchRecipeIds() {
+  const thaiMeals = await getThaiMealSummaries();
+
   if (state.query) {
     state.apiQuery = await resolveSearchQuery(state.query);
     updateRecipeHeading();
-    const meals = await searchMeals(state.apiQuery);
-    return meals.map((meal) => meal.id);
+    const rawTerm = state.query.toLowerCase();
+    const enTerm = state.apiQuery.toLowerCase();
+
+    return thaiMeals
+      .filter((m) => {
+        const enName = (m.strMeal || '').toLowerCase();
+        const thName = getCachedThaiName(m.strMeal).toLowerCase();
+        return enName.includes(rawTerm) || enName.includes(enTerm) || thName.includes(rawTerm);
+      })
+      .map((m) => m.idMeal);
   }
 
-  if (state.area && state.category) {
-    // filter.php supports only one filter at a time, so intersect two lists
-    const [byArea, byCategory] = await Promise.all([filterByArea(state.area), filterByCategory(state.category)]);
+  if (state.category) {
+    const byCategory = await getCategoryList(state.category);
     const inCategory = new Set(byCategory.map((m) => m.idMeal));
-    return byArea.filter((m) => inCategory.has(m.idMeal)).map((m) => m.idMeal);
+    return thaiMeals.filter((m) => inCategory.has(m.idMeal)).map((m) => m.idMeal);
   }
-  if (state.area) return (await filterByArea(state.area)).map((m) => m.idMeal);
-  if (state.category) return (await filterByCategory(state.category)).map((m) => m.idMeal);
 
-  // No filter at all: collect a handful of random meals
-  const results = await Promise.allSettled(Array.from({ length: PAGE_SIZE }, getRandomMeal));
-  const ids = results.filter((r) => r.status === 'fulfilled').map((r) => r.value.id);
-  if (ids.length === 0) throw new Error('ไม่สามารถโหลดเมนูอาหารได้');
-  return [...new Set(ids)];
+  return thaiMeals.map((m) => m.idMeal);
 }
 
 async function loadRecipes() {
@@ -722,8 +720,8 @@ async function loadRecipes() {
     if (ids.length === 0) {
       dom.recipeGrid.replaceChildren();
       showStatus(dom.recipeStatus, state.query
-        ? `ไม่พบเมนูสำหรับ “${state.query}” ลองค้นหาคำอื่น เช่น “ผัดไทย”, “ไก่” หรือ “pasta”`
-        : 'ไม่พบเมนูที่ตรงกับตัวกรองนี้ ลองเลือกสัญชาติหรือหมวดหมู่อื่นดูนะครับ', { kind: 'warn' });
+        ? `ไม่พบเมนูอาหารไทยสำหรับ “${state.query}” ลองค้นหาคำอื่น เช่น “ผัดไทย”, “ต้มยำ” หรือ “แกง”`
+        : 'ไม่พบเมนูอาหารไทยในหมวดหมู่นี้ ลองเลือกหมวดหมู่อื่นดูนะครับ', { kind: 'warn' });
       return;
     }
     state.recipeIds = ids;
@@ -771,7 +769,7 @@ function handleSearchSubmit(event) {
   event.preventDefault();
   const query = dom.searchInput.value.trim();
   if (!query) {
-    dom.searchHint.textContent = 'กรุณาพิมพ์ชื่อเมนูอาหารก่อน เช่น “ผัดไทย” หรือ “chicken”';
+    dom.searchHint.textContent = 'กรุณาพิมพ์ชื่อเมนูอาหารไทยก่อน เช่น “ผัดไทย” หรือ “ต้มยำ”';
     dom.searchHint.hidden = false;
     dom.searchInput.focus();
     return;
@@ -779,7 +777,7 @@ function handleSearchSubmit(event) {
   dom.searchHint.hidden = true;
   state.query = query;
   state.apiQuery = '';
-  updateAreaChips();
+  updateCategoryChips();
   loadRecipes();
   document.getElementById('recipes').scrollIntoView();
 }
@@ -788,56 +786,42 @@ function clearSearch() {
   state.query = '';
   state.apiQuery = '';
   dom.searchInput.value = '';
-  updateAreaChips();
+  updateCategoryChips();
   loadRecipes();
 }
 
 /* Filters */
 
-function renderAreaChips(areas) {
-  const names = [
-    ...PRIORITY_AREAS.filter((a) => areas.includes(a)),
-    ...areas.filter((a) => !PRIORITY_AREAS.includes(a) && a !== 'Unknown').sort()
-  ];
+function renderCategoryChips() {
   const makeChip = (label, value) => {
     const chip = el('button', { class: 'chip', type: 'button', text: label });
-    chip.dataset.area = value;
+    chip.dataset.category = value;
     chip.addEventListener('click', () => {
-      state.area = value;
+      state.category = value;
       state.query = '';
       state.apiQuery = '';
       dom.searchInput.value = '';
-      updateAreaChips();
+      updateCategoryChips();
       loadRecipes();
     });
     return chip;
   };
-  dom.areaFilters.replaceChildren(makeChip('ทั้งหมด', ''), ...names.map((name) => makeChip(translateArea(name), name)));
-  updateAreaChips();
+  dom.categoryFilters.replaceChildren(
+    makeChip('ทั้งหมด', ''),
+    ...THAI_CATEGORIES.map((name) => makeChip(translateCategory(name), name))
+  );
+  updateCategoryChips();
 }
 
-function updateAreaChips() {
-  dom.areaFilters.querySelectorAll('.chip').forEach((chip) => {
-    const active = !state.query && chip.dataset.area === state.area;
+function updateCategoryChips() {
+  dom.categoryFilters.querySelectorAll('.chip').forEach((chip) => {
+    const active = !state.query && chip.dataset.category === state.category;
     chip.setAttribute('aria-pressed', String(active));
   });
 }
 
-async function loadFilters() {
-  // Cuisines (Area)
-  try {
-    renderAreaChips(await getAreas());
-  } catch (error) {
-    renderAreaChips(FALLBACK_AREAS);
-  }
-  // Categories
-  try {
-    const categories = await getCategories();
-    dom.categorySelect.append(...categories.map((name) => el('option', { value: name, text: translateCategory(name) })));
-  } catch (error) {
-    dom.categorySelect.disabled = true;
-    dom.categorySelect.title = 'ไม่สามารถโหลดหมวดหมู่ได้';
-  }
+function loadFilters() {
+  renderCategoryChips();
 }
 
 /* ---------- 8. Surprise Me ---------- */
@@ -869,11 +853,12 @@ function createFeaturedCard(meal) {
 async function handleSurprise() {
   dom.surpriseBtn.disabled = true;
   dom.surpriseSection.hidden = false;
-  showStatus(dom.surpriseResult, 'กำลังสุ่มเมนูอร่อยๆ ให้คุณ…', { loading: true });
+  showStatus(dom.surpriseResult, 'กำลังสุ่มเมนูอาหารไทยให้คุณ…', { loading: true });
   dom.surpriseSection.scrollIntoView({ block: 'center' });
 
   try {
-    const meal = await getRandomMeal();
+    const meal = await getRandomThaiMeal(state.lastSurpriseId);
+    state.lastSurpriseId = meal.id;
     dom.surpriseResult.replaceChildren(createFeaturedCard(meal));
   } catch (error) {
     showStatus(dom.surpriseResult, friendlyError(error), { kind: 'error', retry: handleSurprise });
@@ -882,10 +867,10 @@ async function handleSurprise() {
   }
 }
 
-// A random meal for the hero photo. If it fails, the placeholder stays.
+// A random Thai meal for the hero photo. If it fails, the placeholder stays.
 async function loadHeroImage() {
   try {
-    const meal = await getRandomMeal();
+    const meal = await getRandomThaiMeal();
     const safe = safeUrl(meal.thumb);
     if (!safe) return;
 
@@ -924,16 +909,12 @@ function renderDailySlots(mode, meals = []) {
   dom.dailyGrid.replaceChildren(...slots);
 }
 
-// Pick a meal for a slot that has not been used yet
-async function pickMealForSlot(slot, usedIds) {
-  // Try the slot's categories in random order until one has an unused meal
-  const categories = [...slot.categories].sort(() => Math.random() - 0.5);
-  for (const category of categories) {
-    const list = await getCategoryList(category);
-    const candidates = list.filter((m) => !usedIds.has(m.idMeal));
-    if (candidates.length > 0) return randomItem(candidates);
-  }
-  throw new Error(`ไม่สามารถสุ่มเมนูสำหรับ${slot.name}ได้`);
+// Pick an unused Thai meal that suits the slot (falling back to any unused Thai meal)
+function pickThaiMealForSlot(slot, thaiMeals, usedIds) {
+  const unused = thaiMeals.filter((m) => !usedIds.has(m.idMeal));
+  if (unused.length === 0) throw new Error(`ไม่สามารถสุ่มเมนูสำหรับ${slot.name}ได้`);
+  const preferred = unused.filter((m) => slot.prefer.test(m.strMeal || ''));
+  return randomItem(preferred.length > 0 ? preferred : unused);
 }
 
 async function generateDailyMeals() {
@@ -945,13 +926,13 @@ async function generateDailyMeals() {
   renderDailySlots('loading');
 
   try {
+    const thaiMeals = await getThaiMealSummaries();
     const usedIds = new Set();
-    const picks = [];
-    for (const slot of DAILY_SLOTS) {          // one by one so the three meals never repeat
-      const pick = await pickMealForSlot(slot, usedIds);
+    const picks = DAILY_SLOTS.map((slot) => {
+      const pick = pickThaiMealForSlot(slot, thaiMeals, usedIds);
       usedIds.add(pick.idMeal);
-      picks.push(pick);
-    }
+      return pick;
+    });
     const meals = await Promise.all(picks.map((pick) => getMealById(pick.idMeal)));
     renderDailySlots('done', meals);
   } catch (error) {
@@ -1149,15 +1130,6 @@ function bindEvents() {
   dom.surpriseBtn.addEventListener('click', handleSurprise);
   dom.dailyBtn.addEventListener('click', generateDailyMeals);
   dom.loadMoreBtn.addEventListener('click', () => renderNextRecipes(state.recipeRequestId));
-
-  dom.categorySelect.addEventListener('change', () => {
-    state.category = dom.categorySelect.value;
-    state.query = '';
-    state.apiQuery = '';
-    dom.searchInput.value = '';
-    updateAreaChips();
-    loadRecipes();
-  });
 
   dom.navToggle.addEventListener('click', () => {
     const open = dom.navLinks.classList.toggle('is-open');

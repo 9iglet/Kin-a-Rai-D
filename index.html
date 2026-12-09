@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kin a Rai D – วันนี้กินอะไรดี</title>
-  <meta name="description" content="Kin a Rai D ช่วยคุณค้นหาสูตรอาหาร สุ่มเมนูแนะนำ จัดชุดมื้ออาหารประจำวัน และบันทึกเมนูโปรดไว้ในเบราว์เซอร์">
+  <meta name="description" content="Kin a Rai D รวมเมนูอาหารไทย ค้นหาสูตรอาหารไทย สุ่มเมนูแนะนำ จัดชุดอาหาร 3 มื้อ และบันทึกเมนูโปรดไว้ในเบราว์เซอร์">
   <meta name="theme-color" content="#FFF9F1">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/script.js" defer></script>
@@ -42,18 +42,17 @@
       <section class="hero" id="home">
         <div class="container hero__inner">
           <div class="hero__text">
-            <p class="eyebrow">เพื่อนคู่ใจเรื่องอาหารประจำวัน</p>
+            <p class="eyebrow">เพื่อนคู่ใจเรื่องอาหารไทยประจำวัน</p>
             <h1>วันนี้<em>กินอะไร</em>ดี?</h1>
             <p class="hero__desc">
-              ค้นหาสูตรอาหารนับพันเมนู ให้เราช่วยสุ่มไอเดียใหม่ๆ
-              และจัดชุดอาหารเช้า กลางวัน เย็น ได้ในคลิกเดียว —
-              ทั้งอาหารไทยจานโปรดและอาหารจากทั่วโลก
+              รวมเมนูอาหารไทยจานโปรด ค้นหาสูตรอาหารและวัตถุดิบ ให้เราช่วยสุ่มไอเดีย
+              และจัดชุดอาหารเช้า กลางวัน เย็น ได้ในคลิกเดียว
             </p>
 
             <form class="search-form" id="search-form" role="search" novalidate>
-              <label class="sr-only" for="search-input">ค้นหาชื่อเมนูอาหาร</label>
+              <label class="sr-only" for="search-input">ค้นหาชื่อเมนูอาหารไทย</label>
               <input class="search-form__input" id="search-input" type="search"
-                     placeholder="ลองพิมพ์ “ผัดไทย”, “ไก่”, “chicken”… " autocomplete="off">
+                     placeholder="ลองพิมพ์ “ผัดไทย”, “ต้มยำ”, “แกงเขียวหวาน”… " autocomplete="off">
               <button class="btn btn--primary" type="submit">ค้นหา</button>
             </form>
             <p class="search-hint" id="search-hint" role="status" aria-live="polite" hidden></p>
@@ -85,7 +84,7 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2 id="recipes-title">ค้นหาเมนูอาหาร</h2>
+              <h2 id="recipes-title">เมนูอาหารไทยทั้งหมด</h2>
               <p class="section__sub" id="recipes-subtitle"></p>
             </div>
             <button class="btn btn--ghost btn--small" id="clear-search-btn" type="button" hidden>ล้างการค้นหา</button>
@@ -93,16 +92,10 @@
 
           <div class="filters">
             <div class="filters__group">
-              <span class="filters__label" id="area-label">สัญชาติอาหาร</span>
-              <div class="chips" id="area-filters" role="group" aria-labelledby="area-label">
-                <span class="chips__loading">กำลังโหลดรายการสัญชาติอาหาร…</span>
+              <span class="filters__label" id="category-label">หมวดหมู่อาหารไทย</span>
+              <div class="chips" id="category-filters" role="group" aria-labelledby="category-label">
+                <span class="chips__loading">กำลังโหลดหมวดหมู่…</span>
               </div>
-            </div>
-            <div class="filters__group filters__group--select">
-              <label class="filters__label" for="category-select">หมวดหมู่</label>
-              <select id="category-select" class="select">
-                <option value="">ทุกหมวดหมู่</option>
-              </select>
             </div>
           </div>
 
@@ -120,10 +113,9 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2>แนะนำมื้ออาหารประจำวัน</h2>
+              <h2>แนะนำมื้ออาหารไทยประจำวัน</h2>
               <p class="section__sub">
-                สุ่มไอเดียสำหรับมื้อเช้า มื้อกลางวัน และมื้อเย็น —
-                คัดสรรจากหมวดหมู่ของ TheMealDB ที่เหมาะกับแต่ละมื้อ
+                สุ่มไอเดียอาหารไทย 3 มื้อสำหรับมื้อเช้า มื้อกลางวัน และมื้อเย็น แบบไม่ซ้ำกันในคลิกเดียว
               </p>
             </div>
             <button class="btn btn--primary" id="daily-btn" type="button">สุ่มชุดอาหาร 3 มื้อ</button>
