@@ -1,5 +1,5 @@
 /* =========================================================
-   MealMate – style.css
+   Kin a Rai D – style.css
    Sections: 1 Variables · 2 Base · 3 Layout · 4 Navbar · 5 Buttons
              6 Hero · 7 Filters · 8 Cards & Grid · 9 Status/Skeleton
              10 Modal · 11 Footer · 12 Responsive
@@ -23,8 +23,8 @@
   --shadow: 0 6px 20px rgba(57, 55, 47, 0.08);
   --shadow-hover: 0 14px 32px rgba(57, 55, 47, 0.14);
   --nav-height: 68px;
-  --font-body: "Segoe UI", "Noto Sans Thai", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-heading: Georgia, "Noto Serif Thai", "Times New Roman", serif;
+  --font-body: "Noto Sans Thai", "Sukhumvit Set", "Thonburi", "Leelawadee UI", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: "Noto Serif Thai", "Noto Sans Thai", "Sukhumvit Set", Georgia, "Times New Roman", serif;
 }
 
 /* ---------- 2. Base ---------- */

@@ -1,35 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MealMate – Your Daily Meal Companion</title>
-  <meta name="description" content="MealMate helps you search recipes, get a random meal idea, plan your daily meals and save your favorites.">
+  <title>Kin a Rai D – วันนี้กินอะไรดี</title>
+  <meta name="description" content="Kin a Rai D ช่วยคุณค้นหาสูตรอาหาร สุ่มเมนูแนะนำ จัดชุดมื้ออาหารประจำวัน และบันทึกเมนูโปรดไว้ในเบราว์เซอร์">
   <meta name="theme-color" content="#FFF9F1">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/script.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">ข้ามไปยังเนื้อหาหลัก</a>
 
   <!-- ===== Navigation Bar ===== -->
   <header class="navbar">
     <div class="container navbar__inner">
-      <a href="#home" class="logo" aria-label="MealMate home">
-        <span class="logo__mark" aria-hidden="true">M</span>
-        <span class="logo__text">Meal<span>Mate</span></span>
+      <a href="#home" class="logo" aria-label="หน้าแรก Kin a Rai D">
+        <span class="logo__mark" aria-hidden="true">K</span>
+        <span class="logo__text">Kin a <span>Rai D</span></span>
       </a>
 
       <button class="nav-toggle" id="nav-toggle" type="button"
-              aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
+              aria-label="เปิดหรือปิดเมนู" aria-expanded="false" aria-controls="nav-links">
         <span></span><span></span><span></span>
       </button>
 
-      <nav class="nav-links" id="nav-links" aria-label="Main navigation">
-        <a href="#home" data-nav>Home</a>
-        <a href="#recipes" data-nav>Recipes</a>
-        <a href="#daily" data-nav>Daily Meals</a>
-        <a href="#favorites" data-nav>Favorites <span class="badge" id="fav-count" aria-label="0 favorites">0</span></a>
+      <nav class="nav-links" id="nav-links" aria-label="เมนูหลัก">
+        <a href="#home" data-nav>หน้าแรก</a>
+        <a href="#recipes" data-nav>เมนูอาหาร</a>
+        <a href="#daily" data-nav>จัดมื้อประจำวัน</a>
+        <a href="#favorites" data-nav>เมนูโปรด <span class="badge" id="fav-count" aria-label="0 เมนูโปรด">0</span></a>
       </nav>
     </div>
   </header>
@@ -42,31 +42,31 @@
       <section class="hero" id="home">
         <div class="container hero__inner">
           <div class="hero__text">
-            <p class="eyebrow">Your daily meal companion</p>
-            <h1>What should we <em>eat</em> today?</h1>
+            <p class="eyebrow">เพื่อนคู่ใจเรื่องอาหารประจำวัน</p>
+            <h1>วันนี้<em>กินอะไร</em>ดี?</h1>
             <p class="hero__desc">
-              Search thousands of recipes, let us surprise you with something new,
-              and plan breakfast, lunch and dinner in one click — from Thai
-              favorites to dishes around the world.
+              ค้นหาสูตรอาหารนับพันเมนู ให้เราช่วยสุ่มไอเดียใหม่ๆ
+              และจัดชุดอาหารเช้า กลางวัน เย็น ได้ในคลิกเดียว —
+              ทั้งอาหารไทยจานโปรดและอาหารจากทั่วโลก
             </p>
 
             <form class="search-form" id="search-form" role="search" novalidate>
-              <label class="sr-only" for="search-input">Search meals by name</label>
+              <label class="sr-only" for="search-input">ค้นหาชื่อเมนูอาหาร</label>
               <input class="search-form__input" id="search-input" type="search"
-                     placeholder="Try “Pad Thai”, “chicken”, “curry”…" autocomplete="off">
-              <button class="btn btn--primary" type="submit">Search</button>
+                     placeholder="ลองพิมพ์ “ผัดไทย”, “ไก่”, “chicken”… " autocomplete="off">
+              <button class="btn btn--primary" type="submit">ค้นหา</button>
             </form>
             <p class="search-hint" id="search-hint" role="status" aria-live="polite" hidden></p>
 
             <div class="hero__actions">
-              <button class="btn btn--secondary" id="surprise-btn" type="button">Surprise Me!</button>
-              <a class="btn btn--ghost" href="#daily">Plan my day</a>
+              <button class="btn btn--secondary" id="surprise-btn" type="button">สุ่มเมนูเลย!</button>
+              <a class="btn btn--ghost" href="#daily">วางแผนมื้อวันนี้</a>
             </div>
           </div>
 
           <figure class="hero__media" id="hero-media">
             <div class="hero__image-wrap" id="hero-image-wrap">
-              <div class="hero__placeholder" aria-hidden="true"><span>M</span></div>
+              <div class="hero__placeholder" aria-hidden="true"><span>K</span></div>
             </div>
             <figcaption class="hero__caption" id="hero-caption" hidden></figcaption>
           </figure>
@@ -85,23 +85,23 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2 id="recipes-title">Discover Recipes</h2>
+              <h2 id="recipes-title">ค้นหาเมนูอาหาร</h2>
               <p class="section__sub" id="recipes-subtitle"></p>
             </div>
-            <button class="btn btn--ghost btn--small" id="clear-search-btn" type="button" hidden>Clear search</button>
+            <button class="btn btn--ghost btn--small" id="clear-search-btn" type="button" hidden>ล้างการค้นหา</button>
           </div>
 
           <div class="filters">
             <div class="filters__group">
-              <span class="filters__label" id="area-label">Cuisine</span>
+              <span class="filters__label" id="area-label">สัญชาติอาหาร</span>
               <div class="chips" id="area-filters" role="group" aria-labelledby="area-label">
-                <span class="chips__loading">Loading cuisines…</span>
+                <span class="chips__loading">กำลังโหลดรายการสัญชาติอาหาร…</span>
               </div>
             </div>
             <div class="filters__group filters__group--select">
-              <label class="filters__label" for="category-select">Category</label>
+              <label class="filters__label" for="category-select">หมวดหมู่</label>
               <select id="category-select" class="select">
-                <option value="">All categories</option>
+                <option value="">ทุกหมวดหมู่</option>
               </select>
             </div>
           </div>
@@ -110,7 +110,7 @@
           <div class="grid" id="recipe-grid"></div>
 
           <div class="center">
-            <button class="btn btn--ghost" id="load-more-btn" type="button" hidden>Load more</button>
+            <button class="btn btn--ghost" id="load-more-btn" type="button" hidden>โหลดเพิ่มเติม</button>
           </div>
         </div>
       </section>
@@ -120,13 +120,13 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2>Daily Meal Suggestion</h2>
+              <h2>แนะนำมื้ออาหารประจำวัน</h2>
               <p class="section__sub">
-                One idea each for Breakfast, Lunch and Dinner — picked at random from
-                TheMealDB categories that suit each meal.
+                สุ่มไอเดียสำหรับมื้อเช้า มื้อกลางวัน และมื้อเย็น —
+                คัดสรรจากหมวดหมู่ของ TheMealDB ที่เหมาะกับแต่ละมื้อ
               </p>
             </div>
-            <button class="btn btn--primary" id="daily-btn" type="button">Generate Daily Meals</button>
+            <button class="btn btn--primary" id="daily-btn" type="button">สุ่มชุดอาหาร 3 มื้อ</button>
           </div>
           <div id="daily-status" class="status-wrap" role="status" aria-live="polite" hidden></div>
           <div class="grid grid--3" id="daily-grid"></div>
@@ -140,14 +140,14 @@
         <div class="container">
           <div class="section__head">
             <div>
-              <h2>My Favorite Meals</h2>
-              <p class="section__sub">Saved in this browser, so they will still be here after you refresh.</p>
+              <h2>เมนูโปรดของฉัน</h2>
+              <p class="section__sub">บันทึกไว้ในเบราว์เซอร์นี้ เปิดกลับมาดูใหม่ได้ตลอดแม้รีเฟรชหน้า</p>
             </div>
           </div>
           <div class="empty" id="favorites-empty" hidden>
-            <p class="empty__title">No favorites yet</p>
-            <p>Tap the heart on any recipe to save it here.</p>
-            <a class="btn btn--primary" href="#recipes">Browse recipes</a>
+            <p class="empty__title">ยังไม่มีเมนูโปรด</p>
+            <p>กดปุ่มหัวใจบนเมนูที่ชอบเพื่อบันทึกไว้ที่นี่</p>
+            <a class="btn btn--primary" href="#recipes">เลือกดูเมนูอาหาร</a>
           </div>
           <div class="grid" id="favorites-grid"></div>
         </div>
@@ -157,14 +157,14 @@
 
   <footer class="footer">
     <div class="container">
-      <p>MealMate · Recipe data from <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer">TheMealDB</a></p>
+      <p>Kin a Rai D · ข้อมูลสูตรอาหารจาก <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer">TheMealDB</a></p>
     </div>
   </footer>
 
   <!-- ===== Recipe Detail Modal ===== -->
   <div class="modal" id="modal" hidden>
-    <div class="modal__dialog" role="dialog" aria-modal="true" aria-label="Recipe details" tabindex="-1">
-      <button class="modal__close" id="modal-close" type="button" aria-label="Close recipe details">&times;</button>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-label="รายละเอียดสูตรอาหาร" tabindex="-1">
+      <button class="modal__close" id="modal-close" type="button" aria-label="ปิดรายละเอียดสูตรอาหาร">&times;</button>
       <div id="modal-body"></div>
     </div>
   </div>

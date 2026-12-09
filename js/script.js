@@ -1,38 +1,194 @@
 'use strict';
 
 /* =========================================================
-   MealMate – script.js
+   Kin a Rai D – script.js
    Vanilla JavaScript (ES6+), Fetch API, TheMealDB, LocalStorage
 
    Sections:
-   1. Config & state          6. Recipes (search + filters + grid)
-   2. DOM references          7. Surprise Me
-   3. TheMealDB API           8. Daily Meal Suggestion
-   4. Helpers (DOM, safety)   9. Favorites (LocalStorage)
-   5. Card components        10. Recipe modal · 11. Navigation · 12. Init
+   1. Config, dictionaries & state  7. Recipes (search + filters + grid)
+   2. DOM references                8. Surprise Me
+   3. TheMealDB API                 9. Daily Meal Suggestion
+   4. Thai translation & search    10. Favorites (LocalStorage)
+   5. Helpers (DOM, safety)        11. Recipe modal
+   6. Card components              12. Navigation · 13. Init
 
    Safety note: API text is only ever inserted with textContent /
    setAttribute (never innerHTML), so it cannot inject HTML.
    ========================================================= */
 
-/* ---------- 1. Config & state ---------- */
+/* ---------- 1. Config, dictionaries & state ---------- */
 
 const API_BASE = 'https://www.themealdb.com/api/json/v1/1/'; // "1" = free test key
-const FAVORITES_KEY = 'mealmate:favorites';
+const FAVORITES_KEY = 'mealmate:favorites';                    // preserve existing saved favorites
+const TH_CACHE_KEY = 'kinaraid:th-names';
+const MAX_TH_CACHE = 500;
 const PAGE_SIZE = 12;               // cards shown per "page"
 const REQUEST_TIMEOUT_MS = 12000;
+const TRANSLATE_TIMEOUT_MS = 5000;
 
 // Cuisines shown first in the filter bar (the rest follow alphabetically)
 const PRIORITY_AREAS = ['Thai', 'Japanese', 'Chinese', 'American', 'British', 'Italian', 'Indian'];
-
-// Used only if the area list cannot be loaded from the API
 const FALLBACK_AREAS = PRIORITY_AREAS;
+
+// Thai labels for TheMealDB categories
+const CATEGORY_TH = {
+  Beef: 'เนื้อวัว',
+  Breakfast: 'อาหารเช้า',
+  Chicken: 'เนื้อไก่',
+  Dessert: 'ของหวาน',
+  Goat: 'เนื้อแพะ',
+  Lamb: 'เนื้อแกะ',
+  Miscellaneous: 'อื่นๆ',
+  Pasta: 'พาสต้า',
+  Pork: 'เนื้อหมู',
+  Seafood: 'อาหารทะเล',
+  Side: 'เครื่องเคียง',
+  Starter: 'อาหารเรียกน้ำย่อย',
+  Vegan: 'วีแกน',
+  Vegetarian: 'มังสวิรัติ'
+};
+
+// Thai labels for common cuisines in TheMealDB
+const AREA_TH = {
+  Thai: 'ไทย',
+  Japanese: 'ญี่ปุ่น',
+  Chinese: 'จีน',
+  American: 'อเมริกัน',
+  British: 'อังกฤษ',
+  Italian: 'อิตาเลียน',
+  Indian: 'อินเดีย',
+  French: 'ฝรั่งเศส',
+  Mexican: 'เม็กซิกัน',
+  Spanish: 'สเปน',
+  Vietnamese: 'เวียดนาม',
+  Korean: 'เกาหลี',
+  'South Korean': 'เกาหลีใต้',
+  Greek: 'กรีก',
+  Turkish: 'ตุรกี',
+  Malaysian: 'มาเลเซีย',
+  Indonesian: 'อินโดนีเซีย',
+  Taiwanese: 'ไต้หวัน',
+  Filipino: 'ฟิลิปปินส์',
+  Singaporean: 'สิงคโปร์',
+  'Hong Konger': 'ฮ่องกง',
+  Cambodian: 'กัมพูชา',
+  Laotian: 'ลาว',
+  Burmese: 'เมียนมา',
+  German: 'เยอรมัน',
+  Russian: 'รัสเซีย',
+  Canadian: 'แคนาดา',
+  Australian: 'ออสเตรเลีย',
+  Moroccan: 'โมร็อกโก',
+  Egyptian: 'อียิปต์',
+  Jamaican: 'จาเมกา',
+  Irish: 'ไอริช',
+  Polish: 'โปแลนด์',
+  Portuguese: 'โปรตุเกส',
+  Dutch: 'ดัตช์',
+  Kenyan: 'เคนยา',
+  Tunisian: 'ตูนิเซีย',
+  Croatian: 'โครเอเชีย',
+  Ukrainian: 'ยูเครน',
+  Argentine: 'อาร์เจนตินา',
+  Brazilian: 'บราซิล',
+  Peruvian: 'เปรู',
+  Swedish: 'สวีเดน',
+  Norwegian: 'นอร์เวย์',
+  Swiss: 'สวิส',
+  Austrian: 'ออสเตรีย',
+  Belgian: 'เบลเยียม',
+  Danish: 'เดนมาร์ก',
+  Lebanese: 'เลบานอน',
+  Iranian: 'อิหร่าน',
+  Pakistani: 'ปากีสถาน',
+  Bangladeshi: 'บังกลาเทศ',
+  'Sri Lankan': 'ศรีลังกา',
+  Nepalese: 'เนปาล',
+  // Country-noun aliases occasionally returned by lookup.php
+  Thailand: 'ไทย',
+  Japan: 'ญี่ปุ่น',
+  China: 'จีน',
+  India: 'อินเดีย',
+  Italy: 'อิตาลี',
+  France: 'ฝรั่งเศส',
+  Vietnam: 'เวียดนาม',
+  Mexico: 'เม็กซิโก',
+  Australia: 'ออสเตรเลีย',
+  Spain: 'สเปน',
+  Germany: 'เยอรมนี',
+  Greece: 'กรีซ',
+  Turkey: 'ตุรกี',
+  Malaysia: 'มาเลเซีย',
+  Indonesia: 'อินโดนีเซีย',
+  Philippines: 'ฟิลิปปินส์',
+  'United Kingdom': 'อังกฤษ',
+  'United States': 'สหรัฐอเมริกา'
+};
+
+// Curated Thai dish names for accurate bilingual display
+const THAI_MEAL_NAMES = {
+  'Drunken noodles (pad kee mao)': 'ผัดขี้เมา',
+  'Lemongrass beef stew with noodles': 'ก๋วยเตี๋ยวเนื้อตุ๋นตะไคร้',
+  'Massaman Beef curry': 'แกงมัสมั่นเนื้อ',
+  'Pad See Ew': 'ผัดซีอิ๊ว',
+  'Pad Thai': 'ผัดไทย',
+  'Panang chicken curry (kaeng panang gai)': 'แกงพะแนงไก่',
+  'Prawn stir-fry': 'กุ้งผัดซอส',
+  'Red curry chicken kebabs': 'ไก่ย่างเสียบไม้พริกแกงแดง',
+  'Spicy Thai prawn noodles': 'ผัดหมี่กุ้งรสเผ็ด',
+  'Stir-fried chicken with chillies & basil': 'ผัดกะเพราไก่',
+  'Thai beef stir-fry': 'เนื้อผัดสไตล์ไทย',
+  'Thai chicken cakes with sweet chilli sauce': 'ทอดมันไก่ซอสพริกหวาน',
+  'Thai coconut & veg broth': 'ต้มกะทิผักรวม',
+  'Thai curry noodle soup': 'ก๋วยเตี๋ยวแกงไทย',
+  'Thai drumsticks': 'น่องไก่ทอดสไตล์ไทย',
+  'Thai fried rice with prawns & peas': 'ข้าวผัดกุ้ง',
+  'Thai green chicken soup': 'ซุปไก่แกงเขียวหวาน',
+  'Thai Green Curry': 'แกงเขียวหวาน',
+  'Thai pork & peanut curry': 'แกงหมูถั่วลิสง',
+  'Thai prawn curry': 'แกงกุ้งสไตล์ไทย',
+  'Thai pumpkin soup': 'ซุปฟักทองสไตล์ไทย',
+  'Thai rice noodle salad': 'ยำเส้นหมี่สไตล์ไทย',
+  'Thai-style fish broth with greens': 'ต้มจืดปลาและผักสไตล์ไทย',
+  'Thai-style steamed fish': 'ปลานึ่งสไตล์ไทย',
+  'Tom kha gai': 'ต้มข่าไก่',
+  'Tom yum (hot & sour) soup with prawns': 'ต้มยำกุ้ง',
+  'Tom yum soup with prawns': 'ต้มยำกุ้งน้ำใส'
+};
+
+// Common Thai search terms mapped to English keywords for TheMealDB search
+const THAI_SEARCH_KEYWORDS = {
+  'ผัดไทย': 'Pad Thai',
+  'ผัดซีอิ๊ว': 'Pad See Ew',
+  'ผัดขี้เมา': 'Drunken noodles',
+  'กะเพรา': 'basil',
+  'ผัดกะเพรา': 'basil',
+  'ต้มยำ': 'Tom yum',
+  'ต้มข่า': 'Tom kha',
+  'แกงเขียวหวาน': 'Green Curry',
+  'พะแนง': 'Panang',
+  'มัสมั่น': 'Massaman',
+  'ข้าวผัด': 'fried rice',
+  'ไก่': 'chicken',
+  'หมู': 'pork',
+  'เนื้อ': 'beef',
+  'กุ้ง': 'prawn',
+  'ปลา': 'fish',
+  'ซีฟู้ด': 'seafood',
+  'แกง': 'curry',
+  'ซุป': 'soup',
+  'ก๋วยเตี๋ยว': 'noodle',
+  'พาสต้า': 'pasta',
+  'สลัด': 'salad',
+  'เค้ก': 'cake',
+  'ไข่': 'egg'
+};
 
 // Which TheMealDB categories feed each daily meal slot
 const DAILY_SLOTS = [
-  { name: 'Breakfast', categories: ['Breakfast'] },
-  { name: 'Lunch', categories: ['Chicken', 'Pasta', 'Vegetarian', 'Vegan', 'Seafood', 'Side', 'Starter'] },
-  { name: 'Dinner', categories: ['Beef', 'Lamb', 'Pork', 'Seafood', 'Chicken', 'Goat', 'Miscellaneous'] }
+  { name: 'มื้อเช้า', placeholder: 'ไอเดียมื้อเช้าจะแสดงที่นี่', categories: ['Breakfast'] },
+  { name: 'มื้อกลางวัน', placeholder: 'ไอเดียมื้อกลางวันจะแสดงที่นี่', categories: ['Chicken', 'Pasta', 'Vegetarian', 'Vegan', 'Seafood', 'Side', 'Starter'] },
+  { name: 'มื้อเย็น', placeholder: 'ไอเดียมื้อเย็นจะแสดงที่นี่', categories: ['Beef', 'Lamb', 'Pork', 'Seafood', 'Chicken', 'Goat', 'Miscellaneous'] }
 ];
 
 // Static icon markup (contains no API data, so innerHTML is safe here)
@@ -42,17 +198,23 @@ const HEART_SVG =
 const state = {
   area: 'Thai',          // selected cuisine ('' = all)
   category: '',          // selected category ('' = all)
-  query: '',             // active search text ('' = browsing with filters)
+  query: '',             // active display search text
+  apiQuery: '',          // English query sent to TheMealDB
   recipeIds: [],         // all meal ids for the current result list
   shown: 0,              // how many of recipeIds are already rendered
   recipeRequestId: 0,    // used to ignore out-of-date responses
   modalRequestId: 0,
   favorites: [],         // [{ id, name, thumb, category, area }]
+  thNameCache: {},       // enName -> thName persisted in LocalStorage
   mealCache: new Map(),  // id -> normalized meal
   categoryCache: new Map(), // category name -> list of { idMeal, ... }
   dailyBusy: false,
   lastFocused: null
 };
+
+const inFlightTranslations = new Map();
+const pendingBatch = new Map(); // enName -> [{ resolve }]
+let batchScheduled = false;
 
 /* ---------- 2. DOM references ---------- */
 
@@ -100,7 +262,7 @@ async function fetchJson(endpoint, options = {}) {
   try {
     const response = await fetch(API_BASE + endpoint, { ...options, signal: controller.signal });
     if (!response.ok) {
-      throw new Error(`TheMealDB responded with status ${response.status}.`);
+      throw new Error(`TheMealDB ตอบกลับด้วยสถานะ ${response.status}`);
     }
     return await response.json();
   } finally {
@@ -108,12 +270,12 @@ async function fetchJson(endpoint, options = {}) {
   }
 }
 
-// Turn any error into a short, friendly message for the user
+// Turn any error into a short, friendly Thai message for the user
 function friendlyError(error) {
-  if (error && error.name === 'AbortError') return 'The request took too long. Please try again.';
-  if (error instanceof TypeError) return 'Could not reach TheMealDB. Please check your internet connection.';
-  if (error instanceof SyntaxError) return 'TheMealDB sent an unexpected response. Please try again.';
-  return (error && error.message) || 'Something went wrong. Please try again.';
+  if (error && error.name === 'AbortError') return 'คำขอใช้เวลานานเกินไป กรุณาลองใหม่อีกครั้ง';
+  if (error instanceof TypeError) return 'ไม่สามารถเชื่อมต่อกับ TheMealDB ได้ กรุณาตรวจสอบอินเทอร์เน็ตของคุณ';
+  if (error instanceof SyntaxError) return 'ได้รับข้อมูลที่ไม่คาดคิดจาก TheMealDB กรุณาลองใหม่';
+  return (error && error.message) || 'เกิดข้อผิดพลาดบางอย่าง กรุณาลองใหม่อีกครั้ง';
 }
 
 // The API returns { meals: null } (or a string) when nothing matches
@@ -129,7 +291,7 @@ function normalizeMeal(raw) {
   }
   return {
     id: String(raw.idMeal),
-    name: raw.strMeal || 'Untitled meal',
+    name: raw.strMeal || 'เมนูไม่มีชื่อ',
     category: raw.strCategory || '',
     area: raw.strArea || '',
     thumb: raw.strMealThumb || '',
@@ -155,7 +317,7 @@ async function getRandomMeal() {
   // no-store so the browser never replays an old "random" answer
   const data = await fetchJson('random.php', { cache: 'no-store' });
   const raw = mealsFrom(data)[0];
-  if (!raw) throw new Error('TheMealDB did not return a meal.');
+  if (!raw) throw new Error('ไม่พบเมนูสุ่มจาก TheMealDB');
   return cacheMeal(raw);
 }
 
@@ -163,7 +325,7 @@ async function getMealById(id) {
   if (state.mealCache.has(id)) return state.mealCache.get(id);
   const data = await fetchJson(`lookup.php?i=${encodeURIComponent(id)}`);
   const raw = mealsFrom(data)[0];
-  if (!raw) throw new Error('This recipe could not be found.');
+  if (!raw) throw new Error('ไม่พบสูตรอาหารนี้');
   return cacheMeal(raw);
 }
 
@@ -174,7 +336,7 @@ async function getCategories() {
 
 async function getAreas() {
   const data = await fetchJson('list.php?a=list');
-  return mealsFrom(data).map((m) => m.strArea);
+  return [...new Set(mealsFrom(data).map((m) => m.strArea).filter(Boolean))];
 }
 
 async function filterByArea(area) {
@@ -193,7 +355,181 @@ async function getCategoryList(category) {
   return state.categoryCache.get(category);
 }
 
-/* ---------- 4. Helpers (DOM, safety) ---------- */
+/* ---------- 4. Thai translation & search ---------- */
+
+const translateArea = (area) => AREA_TH[area] || area;
+const translateCategory = (category) => CATEGORY_TH[category] || category;
+
+function loadThNameCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TH_CACHE_KEY));
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch (error) {
+    return {};
+  }
+}
+
+function saveThNameCache() {
+  try {
+    const entries = Object.entries(state.thNameCache);
+    if (entries.length > MAX_TH_CACHE) {
+      state.thNameCache = Object.fromEntries(entries.slice(entries.length - MAX_TH_CACHE));
+    }
+    localStorage.setItem(TH_CACHE_KEY, JSON.stringify(state.thNameCache));
+  } catch (error) {
+    // Ignore storage quota or disabled storage errors
+  }
+}
+
+function getCachedThaiName(enName) {
+  return THAI_MEAL_NAMES[enName] || state.thNameCache[enName] || '';
+}
+
+function formatBilingualName(enName, thName) {
+  const cleanEn = (enName || '').trim();
+  const cleanTh = (thName || '').trim();
+  if (!cleanTh || cleanTh.toLowerCase() === cleanEn.toLowerCase()) return cleanEn;
+  return `${cleanTh} (${cleanEn})`;
+}
+
+async function fetchJsonWithTimeout(url, timeoutMs) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function translateText(text, sourceLang, targetLang) {
+  const clean = (text || '').trim();
+  if (!clean) return '';
+
+  const gtxUrl =
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sourceLang}&tl=${targetLang}&dt=t&q=${encodeURIComponent(clean)}`;
+  try {
+    const data = await fetchJsonWithTimeout(gtxUrl, TRANSLATE_TIMEOUT_MS);
+    if (Array.isArray(data) && Array.isArray(data[0])) {
+      const translated = data[0].map((part) => (Array.isArray(part) ? part[0] : '')).join('').trim();
+      if (translated) return translated;
+    }
+  } catch (error) {
+    // Fall back to MyMemory if the primary translator is unreachable
+  }
+
+  try {
+    const mmUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${sourceLang}|${targetLang}`;
+    const data = await fetchJsonWithTimeout(mmUrl, TRANSLATE_TIMEOUT_MS);
+    const translated = data && data.responseData && data.responseData.translatedText;
+    if (translated && !/MYMEMORY WARNING/i.test(translated)) return translated.trim();
+  } catch (error) {
+    // Both translators unavailable; caller falls back to English
+  }
+
+  return '';
+}
+
+function flushTranslationBatch() {
+  batchScheduled = false;
+  const entries = [...pendingBatch.entries()];
+  pendingBatch.clear();
+  if (entries.length === 0) return;
+
+  const names = entries.map(([name]) => name);
+  translateBatchToThai(names).then((results) => {
+    entries.forEach(([name, callbacks], idx) => {
+      const translated = results[idx] || '';
+      if (translated) {
+        state.thNameCache[name] = translated;
+      }
+      callbacks.forEach((cb) => cb(translated));
+    });
+    if (results.some(Boolean)) saveThNameCache();
+  });
+}
+
+async function translateBatchToThai(names) {
+  if (names.length === 1) {
+    return [await translateText(names[0], 'en', 'th')];
+  }
+
+  const joined = names.map((n) => n.replace(/\r?\n/g, ' ').trim()).join('\n');
+  const gtxUrl =
+    `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q=${encodeURIComponent(joined)}`;
+  try {
+    const data = await fetchJsonWithTimeout(gtxUrl, TRANSLATE_TIMEOUT_MS);
+    if (Array.isArray(data) && Array.isArray(data[0])) {
+      const full = data[0].map((part) => (Array.isArray(part) ? part[0] : '')).join('');
+      const lines = full.split('\n').map((s) => s.trim());
+      if (lines.length === names.length) return lines;
+    }
+  } catch (error) {
+    // Fall back to individual translations below
+  }
+
+  return Promise.all(names.map((name) => translateText(name, 'en', 'th')));
+}
+
+function translateMealName(enName) {
+  const cached = getCachedThaiName(enName);
+  if (cached) return Promise.resolve(cached);
+  if (inFlightTranslations.has(enName)) return inFlightTranslations.get(enName);
+
+  const promise = new Promise((resolve) => {
+    const list = pendingBatch.get(enName) || [];
+    list.push(resolve);
+    pendingBatch.set(enName, list);
+    if (!batchScheduled) {
+      batchScheduled = true;
+      queueMicrotask(flushTranslationBatch);
+    }
+  }).finally(() => {
+    inFlightTranslations.delete(enName);
+  });
+
+  inFlightTranslations.set(enName, promise);
+  return promise;
+}
+
+// Render immediate text (cached Thai + English if known) and update asynchronously when translated
+function attachMealTitle(element, meal, { prefix = '', attr = 'textContent' } = {}) {
+  const setText = (value) => {
+    if (attr === 'textContent') element.textContent = value;
+    else element.setAttribute(attr, value);
+  };
+
+  const cached = getCachedThaiName(meal.name);
+  setText(prefix + formatBilingualName(meal.name, cached));
+  if (cached || !meal.name) return;
+
+  translateMealName(meal.name).then((thName) => {
+    if (!thName || !element.isConnected) return;
+    setText(prefix + formatBilingualName(meal.name, thName));
+  });
+}
+
+// Convert Thai search input into an English query that TheMealDB understands
+async function resolveSearchQuery(query) {
+  if (!/[\u0E00-\u0E7F]/.test(query)) return query;
+
+  if (THAI_SEARCH_KEYWORDS[query]) return THAI_SEARCH_KEYWORDS[query];
+
+  for (const [enName, thName] of Object.entries(THAI_MEAL_NAMES)) {
+    if (thName.includes(query)) return enName;
+  }
+
+  for (const [thKey, enTerm] of Object.entries(THAI_SEARCH_KEYWORDS)) {
+    if (query.includes(thKey)) return enTerm;
+  }
+
+  const translated = await translateText(query, 'th', 'en');
+  return translated || query;
+}
+
+/* ---------- 5. Helpers (DOM, safety) ---------- */
 
 // Create an element: el('p', { class: 'x', text: 'Hi', href: '#' }, child1, child2)
 function el(tag, props = {}, ...children) {
@@ -225,20 +561,20 @@ function sizedImageUrl(url, size) {
 
 function createImage(url, alt, size) {
   const safe = safeUrl(url);
-  if (!safe) return el('div', { class: 'img-placeholder', text: 'No image available' });
+  if (!safe) return el('div', { class: 'img-placeholder', text: 'ไม่มีรูปภาพ' });
 
   const img = el('img', { alt, loading: 'lazy', src: sizedImageUrl(safe, size) });
   img.addEventListener('error', () => {
     if (img.src !== safe) img.src = safe;                                  // try the original size once
-    else img.replaceWith(el('div', { class: 'img-placeholder', text: 'Image unavailable' }));
+    else img.replaceWith(el('div', { class: 'img-placeholder', text: 'ไม่สามารถโหลดรูปภาพได้' }));
   });
   return img;
 }
 
 function createTags(meal) {
   const tags = el('div', { class: 'tags' });
-  if (meal.category) tags.append(el('span', { class: 'tag', text: meal.category }));
-  if (meal.area) tags.append(el('span', { class: 'tag tag--area', text: meal.area }));
+  if (meal.category) tags.append(el('span', { class: 'tag', text: translateCategory(meal.category) }));
+  if (meal.area) tags.append(el('span', { class: 'tag tag--area', text: translateArea(meal.area) }));
   return tags;
 }
 
@@ -254,7 +590,7 @@ function showStatus(container, message, { retry = null, kind = 'info', loading =
   if (loading) box.append(el('span', { class: 'spinner', 'aria-hidden': 'true' }));
   box.append(el('p', { text: message }));
   if (retry) {
-    const button = el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: 'Try again' });
+    const button = el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: 'ลองใหม่อีกครั้ง' });
     button.addEventListener('click', retry);
     box.append(button);
   }
@@ -278,7 +614,7 @@ function renderSkeletons(container, count) {
   container.replaceChildren(...Array.from({ length: count }, createSkeletonCard));
 }
 
-/* ---------- 5. Card components ---------- */
+/* ---------- 6. Card components ---------- */
 
 // Heart button. With { withLabel: true } it becomes a text button (used in the modal)
 function createFavoriteButton(meal, { withLabel = false } = {}) {
@@ -292,46 +628,55 @@ function createFavoriteButton(meal, { withLabel = false } = {}) {
 }
 
 function setFavoriteButtonState(button, active) {
-  const label = active ? 'Remove from favorites' : 'Add to favorites';
+  const label = active ? 'ลบออกจากเมนูโปรด' : 'บันทึกเป็นเมนูโปรด';
   button.setAttribute('aria-pressed', String(active));
   button.setAttribute('aria-label', label);
   button.title = label;
   const text = button.querySelector('.fav-btn__label');
-  if (text) text.textContent = active ? 'Saved' : 'Save to favorites';
+  if (text) text.textContent = active ? 'บันทึกแล้ว' : 'บันทึกเป็นเมนูโปรด';
 }
 
 // Grid card used by recipes, daily meals and favorites
 function createMealCard(meal, { showRemove = false } = {}) {
-  const media = el('div', { class: 'card__media' }, createImage(meal.thumb, meal.name, 'medium'), createFavoriteButton(meal));
+  const img = createImage(meal.thumb, meal.name, 'medium');
+  if (img.tagName === 'IMG') attachMealTitle(img, meal, { attr: 'alt' });
 
-  const viewButton = el('button', { class: 'btn btn--primary btn--small', type: 'button', text: 'View Recipe' });
+  const media = el('div', { class: 'card__media' }, img, createFavoriteButton(meal));
+
+  const viewButton = el('button', { class: 'btn btn--primary btn--small', type: 'button', text: 'ดูสูตรอาหาร' });
   viewButton.addEventListener('click', () => openRecipeModal(meal.id));
 
   const actions = el('div', { class: 'card__actions' }, viewButton);
   if (showRemove) {
-    const removeButton = el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: 'Remove' });
+    const removeButton = el('button', { class: 'btn btn--ghost btn--small', type: 'button', text: 'ลบออก' });
     removeButton.addEventListener('click', () => toggleFavorite(meal));
     actions.append(removeButton);
   }
 
+  const title = el('h3', { class: 'card__title' });
+  attachMealTitle(title, meal);
+
   return el('article', { class: 'card' },
     media,
-    el('div', { class: 'card__body' }, el('h3', { class: 'card__title', text: meal.name }), createTags(meal), actions));
+    el('div', { class: 'card__body' }, title, createTags(meal), actions));
 }
 
-/* ---------- 6. Recipes (search + filters + grid) ---------- */
+/* ---------- 7. Recipes (search + filters + grid) ---------- */
 
 function updateRecipeHeading() {
   if (state.query) {
-    dom.recipesTitle.textContent = 'Search Results';
-    dom.recipesSubtitle.textContent = `Showing meals matching “${state.query}”`;
+    dom.recipesTitle.textContent = 'ผลการค้นหา';
+    const suffix = state.apiQuery && state.apiQuery.toLowerCase() !== state.query.toLowerCase()
+      ? ` (${state.apiQuery})`
+      : '';
+    dom.recipesSubtitle.textContent = `กำลังแสดงเมนูที่ตรงกับ “${state.query}”${suffix}`;
   } else {
-    dom.recipesTitle.textContent = 'Discover Recipes';
-    const area = state.area || 'All cuisines';
-    const category = state.category || 'all categories';
+    dom.recipesTitle.textContent = 'ค้นหาเมนูอาหาร';
+    const area = state.area ? translateArea(state.area) : 'ทุกสัญชาติ';
+    const category = state.category ? translateCategory(state.category) : 'ทุกหมวดหมู่';
     dom.recipesSubtitle.textContent = state.area || state.category
       ? `${area} · ${category}`
-      : 'A random selection from around the world';
+      : 'สุ่มเมนูแนะนำจากทั่วโลก';
   }
   dom.clearSearchBtn.hidden = !state.query;
 }
@@ -339,7 +684,9 @@ function updateRecipeHeading() {
 // Build the list of meal ids for the current mode (search / filters / random)
 async function fetchRecipeIds() {
   if (state.query) {
-    const meals = await searchMeals(state.query);
+    state.apiQuery = await resolveSearchQuery(state.query);
+    updateRecipeHeading();
+    const meals = await searchMeals(state.apiQuery);
     return meals.map((meal) => meal.id);
   }
 
@@ -355,7 +702,7 @@ async function fetchRecipeIds() {
   // No filter at all: collect a handful of random meals
   const results = await Promise.allSettled(Array.from({ length: PAGE_SIZE }, getRandomMeal));
   const ids = results.filter((r) => r.status === 'fulfilled').map((r) => r.value.id);
-  if (ids.length === 0) throw new Error('Could not load any meals.');
+  if (ids.length === 0) throw new Error('ไม่สามารถโหลดเมนูอาหารได้');
   return [...new Set(ids)];
 }
 
@@ -375,8 +722,8 @@ async function loadRecipes() {
     if (ids.length === 0) {
       dom.recipeGrid.replaceChildren();
       showStatus(dom.recipeStatus, state.query
-        ? `No meals found for “${state.query}”. Try another name, like “chicken” or “pasta”.`
-        : 'No meals match these filters. Try a different cuisine or category.', { kind: 'warn' });
+        ? `ไม่พบเมนูสำหรับ “${state.query}” ลองค้นหาคำอื่น เช่น “ผัดไทย”, “ไก่” หรือ “pasta”`
+        : 'ไม่พบเมนูที่ตรงกับตัวกรองนี้ ลองเลือกสัญชาติหรือหมวดหมู่อื่นดูนะครับ', { kind: 'warn' });
       return;
     }
     state.recipeIds = ids;
@@ -394,7 +741,7 @@ async function renderNextRecipes(requestId) {
   const nextIds = state.recipeIds.slice(state.shown, state.shown + PAGE_SIZE);
 
   dom.loadMoreBtn.disabled = true;
-  dom.loadMoreBtn.textContent = 'Loading…';
+  dom.loadMoreBtn.textContent = 'กำลังโหลด…';
 
   const results = await Promise.allSettled(nextIds.map(getMealById));
   if (requestId !== state.recipeRequestId) return;
@@ -407,16 +754,16 @@ async function renderNextRecipes(requestId) {
   meals.forEach((meal) => dom.recipeGrid.append(createMealCard(meal)));
 
   if (meals.length === 0) {
-    showStatus(dom.recipeStatus, 'Could not load the recipe details.', {
+    showStatus(dom.recipeStatus, 'ไม่สามารถโหลดรายละเอียดเมนูได้', {
       kind: 'error',
       retry: isFirstPage ? loadRecipes : () => renderNextRecipes(requestId)
     });
   } else if (failedCount > 0) {
-    showStatus(dom.recipeStatus, `${failedCount} recipe(s) could not be loaded.`, { kind: 'warn' });
+    showStatus(dom.recipeStatus, `ไม่สามารถโหลดข้อมูลได้ ${failedCount} เมนู`, { kind: 'warn' });
   }
 
   dom.loadMoreBtn.disabled = false;
-  dom.loadMoreBtn.textContent = 'Load more';
+  dom.loadMoreBtn.textContent = 'โหลดเพิ่มเติม';
   dom.loadMoreBtn.hidden = state.shown >= state.recipeIds.length;
 }
 
@@ -424,13 +771,14 @@ function handleSearchSubmit(event) {
   event.preventDefault();
   const query = dom.searchInput.value.trim();
   if (!query) {
-    dom.searchHint.textContent = 'Please type a meal name first, for example “chicken”.';
+    dom.searchHint.textContent = 'กรุณาพิมพ์ชื่อเมนูอาหารก่อน เช่น “ผัดไทย” หรือ “chicken”';
     dom.searchHint.hidden = false;
     dom.searchInput.focus();
     return;
   }
   dom.searchHint.hidden = true;
   state.query = query;
+  state.apiQuery = '';
   updateAreaChips();
   loadRecipes();
   document.getElementById('recipes').scrollIntoView();
@@ -438,6 +786,7 @@ function handleSearchSubmit(event) {
 
 function clearSearch() {
   state.query = '';
+  state.apiQuery = '';
   dom.searchInput.value = '';
   updateAreaChips();
   loadRecipes();
@@ -456,13 +805,14 @@ function renderAreaChips(areas) {
     chip.addEventListener('click', () => {
       state.area = value;
       state.query = '';
+      state.apiQuery = '';
       dom.searchInput.value = '';
       updateAreaChips();
       loadRecipes();
     });
     return chip;
   };
-  dom.areaFilters.replaceChildren(makeChip('All', ''), ...names.map((name) => makeChip(name, name)));
+  dom.areaFilters.replaceChildren(makeChip('ทั้งหมด', ''), ...names.map((name) => makeChip(translateArea(name), name)));
   updateAreaChips();
 }
 
@@ -483,28 +833,34 @@ async function loadFilters() {
   // Categories
   try {
     const categories = await getCategories();
-    dom.categorySelect.append(...categories.map((name) => el('option', { value: name, text: name })));
+    dom.categorySelect.append(...categories.map((name) => el('option', { value: name, text: translateCategory(name) })));
   } catch (error) {
     dom.categorySelect.disabled = true;
-    dom.categorySelect.title = 'Categories could not be loaded';
+    dom.categorySelect.title = 'ไม่สามารถโหลดหมวดหมู่ได้';
   }
 }
 
-/* ---------- 7. Surprise Me ---------- */
+/* ---------- 8. Surprise Me ---------- */
 
 function createFeaturedCard(meal) {
   const excerpt = meal.instructions.length > 180 ? `${meal.instructions.slice(0, 180).trim()}…` : meal.instructions;
 
-  const viewButton = el('button', { class: 'btn btn--primary', type: 'button', text: 'View Recipe' });
+  const viewButton = el('button', { class: 'btn btn--primary', type: 'button', text: 'ดูสูตรอาหาร' });
   viewButton.addEventListener('click', () => openRecipeModal(meal.id));
-  const againButton = el('button', { class: 'btn btn--ghost', type: 'button', text: 'Surprise me again' });
+  const againButton = el('button', { class: 'btn btn--ghost', type: 'button', text: 'สุ่มใหม่อีกครั้ง' });
   againButton.addEventListener('click', handleSurprise);
 
+  const img = createImage(meal.thumb, meal.name, 'large');
+  if (img.tagName === 'IMG') attachMealTitle(img, meal, { attr: 'alt' });
+
+  const title = el('h3', { class: 'featured__title' });
+  attachMealTitle(title, meal);
+
   return el('article', { class: 'featured' },
-    el('div', { class: 'featured__media' }, createImage(meal.thumb, meal.name, 'large')),
+    el('div', { class: 'featured__media' }, img),
     el('div', { class: 'featured__body' },
-      el('p', { class: 'featured__label', text: 'Your surprise meal' }),
-      el('h3', { class: 'featured__title', text: meal.name }),
+      el('p', { class: 'featured__label', text: 'เมนูสุ่มสำหรับคุณ' }),
+      title,
       createTags(meal),
       excerpt ? el('p', { class: 'featured__excerpt', text: excerpt }) : '',
       el('div', { class: 'featured__actions' }, viewButton, createFavoriteButton(meal, { withLabel: true }), againButton)));
@@ -513,7 +869,7 @@ function createFeaturedCard(meal) {
 async function handleSurprise() {
   dom.surpriseBtn.disabled = true;
   dom.surpriseSection.hidden = false;
-  showStatus(dom.surpriseResult, 'Picking something delicious…', { loading: true });
+  showStatus(dom.surpriseResult, 'กำลังสุ่มเมนูอร่อยๆ ให้คุณ…', { loading: true });
   dom.surpriseSection.scrollIntoView({ block: 'center' });
 
   try {
@@ -534,9 +890,12 @@ async function loadHeroImage() {
     if (!safe) return;
 
     const img = el('img', { src: safe, alt: meal.name });
+    attachMealTitle(img, meal, { attr: 'alt' });
+
     img.addEventListener('load', () => {
       dom.heroImageWrap.replaceChildren(img);
-      const button = el('button', { type: 'button', text: `Featured: ${meal.name}` });
+      const button = el('button', { type: 'button' });
+      attachMealTitle(button, meal, { prefix: 'เมนูแนะนำ: ' });
       button.addEventListener('click', () => openRecipeModal(meal.id));
       dom.heroCaption.replaceChildren(button);
       dom.heroCaption.hidden = false;
@@ -546,7 +905,7 @@ async function loadHeroImage() {
   }
 }
 
-/* ---------- 8. Daily Meal Suggestion ---------- */
+/* ---------- 9. Daily Meal Suggestion ---------- */
 
 // Render the three slots. mode: 'idle' | 'loading' | 'done'
 function renderDailySlots(mode, meals = []) {
@@ -558,7 +917,7 @@ function renderDailySlots(mode, meals = []) {
       content = createSkeletonCard();
     } else {
       content = el('div', { class: 'card card--placeholder' },
-        el('p', { text: `Your ${slot.name.toLowerCase()} idea will appear here.` }));
+        el('p', { text: slot.placeholder }));
     }
     return el('div', { class: 'daily-slot' }, el('h3', { class: 'daily-slot__label', text: slot.name }), content);
   });
@@ -574,14 +933,14 @@ async function pickMealForSlot(slot, usedIds) {
     const candidates = list.filter((m) => !usedIds.has(m.idMeal));
     if (candidates.length > 0) return randomItem(candidates);
   }
-  throw new Error(`Could not find a ${slot.name.toLowerCase()} idea.`);
+  throw new Error(`ไม่สามารถสุ่มเมนูสำหรับ${slot.name}ได้`);
 }
 
 async function generateDailyMeals() {
   if (state.dailyBusy) return;
   state.dailyBusy = true;
   dom.dailyBtn.disabled = true;
-  dom.dailyBtn.textContent = 'Generating…';
+  dom.dailyBtn.textContent = 'กำลังสุ่ม…';
   clearStatus(dom.dailyStatus);
   renderDailySlots('loading');
 
@@ -601,11 +960,11 @@ async function generateDailyMeals() {
   } finally {
     state.dailyBusy = false;
     dom.dailyBtn.disabled = false;
-    dom.dailyBtn.textContent = 'Generate Daily Meals';
+    dom.dailyBtn.textContent = 'สุ่มชุดอาหาร 3 มื้อ';
   }
 }
 
-/* ---------- 9. Favorites (LocalStorage) ---------- */
+/* ---------- 10. Favorites (LocalStorage) ---------- */
 
 function loadFavorites() {
   try {
@@ -647,7 +1006,7 @@ function toggleFavorite(meal) {
 function updateFavoriteUI() {
   const count = state.favorites.length;
   dom.favCount.textContent = String(count);
-  dom.favCount.setAttribute('aria-label', `${count} favorites`);
+  dom.favCount.setAttribute('aria-label', `${count} เมนูโปรด`);
   document.querySelectorAll('.fav-btn').forEach((button) => setFavoriteButtonState(button, isFavorite(button.dataset.id)));
   renderFavorites();
 }
@@ -657,7 +1016,7 @@ function renderFavorites() {
   dom.favoritesGrid.replaceChildren(...state.favorites.map((meal) => createMealCard(meal, { showRemove: true })));
 }
 
-/* ---------- 10. Recipe modal ---------- */
+/* ---------- 11. Recipe modal ---------- */
 
 // Split instructions into readable steps
 function splitInstructions(text) {
@@ -686,26 +1045,32 @@ function renderRecipeDetail(meal) {
 
   const links = el('div', { class: 'recipe__links' }, createFavoriteButton(meal, { withLabel: true }));
   if (source) {
-    links.append(el('a', { class: 'btn btn--ghost btn--small', href: source, target: '_blank', rel: 'noopener noreferrer', text: 'Original source' }));
+    links.append(el('a', { class: 'btn btn--ghost btn--small', href: source, target: '_blank', rel: 'noopener noreferrer', text: 'ดูสูตรต้นฉบับ' }));
   }
 
-  const video = el('div', { class: 'recipe__video' }, el('h3', { text: 'Video' }));
+  const video = el('div', { class: 'recipe__video' }, el('h3', { text: 'วิดีโอสอนทำ' }));
   if (youtube) {
-    video.append(el('a', { class: 'btn btn--secondary', href: youtube, target: '_blank', rel: 'noopener noreferrer', text: 'Watch on YouTube' }));
+    video.append(el('a', { class: 'btn btn--secondary', href: youtube, target: '_blank', rel: 'noopener noreferrer', text: 'ดูบน YouTube' }));
   } else {
-    video.append(el('p', { class: 'muted', text: 'No video is available for this recipe.' }));
+    video.append(el('p', { class: 'muted', text: 'ไม่มีวิดีโอสำหรับสูตรอาหารนี้' }));
   }
+
+  const img = createImage(meal.thumb, meal.name, 'large');
+  if (img.tagName === 'IMG') attachMealTitle(img, meal, { attr: 'alt' });
+
+  const title = el('h2');
+  attachMealTitle(title, meal);
 
   return el('article', { class: 'recipe' },
     el('div', { class: 'recipe__hero' },
-      el('div', { class: 'recipe__image' }, createImage(meal.thumb, meal.name, 'large')),
-      el('div', { class: 'recipe__info' }, el('h2', { text: meal.name }), createTags(meal), links)),
+      el('div', { class: 'recipe__image' }, img),
+      el('div', { class: 'recipe__info' }, title, createTags(meal), links)),
     el('div', { class: 'recipe__content' },
-      el('section', {}, el('h3', { text: 'Ingredients' }),
-        meal.ingredients.length ? ingredientList : el('p', { class: 'muted', text: 'No ingredient information is available.' })),
-      el('section', {}, el('h3', { text: 'Cooking Instructions' }),
+      el('section', {}, el('h3', { text: 'วัตถุดิบ' }),
+        meal.ingredients.length ? ingredientList : el('p', { class: 'muted', text: 'ไม่มีข้อมูลวัตถุดิบ' })),
+      el('section', {}, el('h3', { text: 'วิธีทำ' }),
         steps.length ? el('ol', { class: 'steps' }, ...steps.map((step) => el('li', { text: step })))
-                     : el('p', { class: 'muted', text: 'No cooking instructions are available.' })),
+                     : el('p', { class: 'muted', text: 'ไม่มีข้อมูลวิธีทำ' })),
       video));
 }
 
@@ -719,7 +1084,7 @@ async function openRecipeModal(id) {
 
   const holder = el('div', { class: 'status-wrap', style: 'padding:56px 24px 24px' });
   dom.modalBody.replaceChildren(holder);
-  showStatus(holder, 'Loading recipe…', { loading: true, kind: 'loading' });
+  showStatus(holder, 'กำลังโหลดสูตรอาหาร…', { loading: true, kind: 'loading' });
 
   try {
     const meal = await getMealById(id);
@@ -753,7 +1118,7 @@ function trapFocus(event) {
   }
 }
 
-/* ---------- 11. Navigation ---------- */
+/* ---------- 12. Navigation ---------- */
 
 // Hash routing: #favorites shows the Favorites page, anything else shows Home
 function handleRoute() {
@@ -776,7 +1141,7 @@ function handleRoute() {
   }
 }
 
-/* ---------- 12. Init ---------- */
+/* ---------- 13. Init ---------- */
 
 function bindEvents() {
   dom.searchForm.addEventListener('submit', handleSearchSubmit);
@@ -788,6 +1153,7 @@ function bindEvents() {
   dom.categorySelect.addEventListener('change', () => {
     state.category = dom.categorySelect.value;
     state.query = '';
+    state.apiQuery = '';
     dom.searchInput.value = '';
     updateAreaChips();
     loadRecipes();
@@ -827,6 +1193,7 @@ function bindEvents() {
 }
 
 function init() {
+  state.thNameCache = loadThNameCache();
   state.favorites = loadFavorites();
   bindEvents();
   renderDailySlots('idle');
